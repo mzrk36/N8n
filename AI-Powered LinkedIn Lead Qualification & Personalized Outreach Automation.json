@@ -1,0 +1,610 @@
+{
+  "name": "AI-Powered LinkedIn Lead Qualification & Personalized Outreach Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1HEWx-9M2blZw58Uf1lINly2cYjJADQ_Yrolf5-ovsH4",
+          "mode": "list",
+          "cachedResultName": "LINKEDIN LEADS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HEWx-9M2blZw58Uf1lINly2cYjJADQ_Yrolf5-ovsH4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HEWx-9M2blZw58Uf1lINly2cYjJADQ_Yrolf5-ovsH4/edit#gid=0"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "id": "9c4eee7c-80f8-4a9b-9036-5eb3cf906d42",
+      "name": "New Lead Added",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        576
+      ],
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "w7uzvo2xhg10hnl7",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"leadScore\": 85,\n  \"isHighIntent\": true,\n  \"personalizationInsights\": \"Recently posted about AI automation challenges. Works at a fast-growing SaaS company.\",\n  \"outreachMessage\": \"Hi [Name], I noticed your recent post about AI automation challenges. I've been working on similar problems and thought you might find [specific insight] interesting. Would love to hear your thoughts!\"\n}"
+      },
+      "id": "69c79c83-7f4d-4efd-b53d-26cb4c7826fd",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        264,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Lead Data:\nName: {{ $json.Name }}\nJob Title: {{ $json[\"Job Title\"] }}\nCompany: {{ $json.Company }}\nLinkedIn Profile: {{ $json[\"LinkedIn Profile URL\"] }}\nRecent Post: {{ $json[\"Recent Post Text\"] || \"N/A\" }}\nBio/About: {{ $json[\"About / Bio\"] || \"N/A\" }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an expert LinkedIn lead qualification and outreach specialist.\n\nYour task:\n1. Analyze the lead profile data carefully\n2. Score the lead intent from 0-100 based on:\n   - Job title relevance (decision-maker level)\n   - Company fit (size, industry, growth stage)\n   - Recent post content (shows pain points, interests, engagement)\n   - Bio/About section (professional focus, goals)\n3. Determine if lead is HIGH intent (score ≥ 70)\n4. Extract 1-2 strong personalization insights from their post or bio\n5. Generate a short (2-3 sentences), friendly, non-salesy LinkedIn message that:\n   - References specific insights from their profile/post\n   - Offers genuine value or perspective\n   - Feels conversational, not pitchy\n   - Uses their name naturally\n\nReturn your analysis in the exact JSON format specified by the output parser."
+        }
+      },
+      "id": "5ab14dc7-0291-48de-b726-185ca523fede",
+      "name": "Analyze & Qualify Lead",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        128,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $json.output.leadScore }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "be55a897-50ff-4fcf-bbc3-2cce467e4aeb",
+      "name": "Check Lead Score",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        480,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1HEWx-9M2blZw58Uf1lINly2cYjJADQ_Yrolf5-ovsH4",
+          "mode": "list",
+          "cachedResultName": "LINKEDIN LEADS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HEWx-9M2blZw58Uf1lINly2cYjJADQ_Yrolf5-ovsH4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HEWx-9M2blZw58Uf1lINly2cYjJADQ_Yrolf5-ovsH4/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('New Lead Added').item.json.Name }}",
+            "Job Title": "={{ $('New Lead Added').item.json['Job Title'] }}",
+            "LinkedIn Profile URL": "={{ $('New Lead Added').item.json['LinkedIn Profile URL'] }}",
+            "Company": "={{ $('New Lead Added').item.json.Company }}",
+            "About / Bio (optional)": "={{ $('New Lead Added').item.json['About / Bio (optional)'] }}",
+            "Recent Post Text (optional)": "={{ $('New Lead Added').item.json['Recent Post Text (optional)'] }}",
+            "Status (auto)": "={{ $json.output.isHighIntent }}",
+            "Lead Score (auto)": "={{ $json.output.leadScore }}",
+            "Outreach Message (auto)": "={{ $json.output.outreachMessage }}",
+            "Personalization Insights (auto)": "={{ $json.output.personalizationInsights }}",
+            "row_number": 0
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "LinkedIn Profile URL",
+              "displayName": "LinkedIn Profile URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Job Title",
+              "displayName": "Job Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Recent Post Text (optional)",
+              "displayName": "Recent Post Text (optional)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "About / Bio (optional)",
+              "displayName": "About / Bio (optional)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status (auto)",
+              "displayName": "Status (auto)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Lead Score (auto)",
+              "displayName": "Lead Score (auto)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Outreach Message (auto)",
+              "displayName": "Outreach Message (auto)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Personalization Insights (auto)",
+              "displayName": "Personalization Insights (auto)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "6044b915-3ab0-40f9-bbd8-3d4785565091",
+      "name": "Mark as Rejected",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        800,
+        752
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "91USy5vBkN6oFLsl",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0A5XN7B2FR",
+          "mode": "list",
+          "cachedResultName": "all-no"
+        },
+        "text": "=🎯 **New High-Intent Lead for Approval**\n\n**Lead Details:**\n• Name: {{ $('New Lead Added').item.json.Name }}\n• Job Title: {{ $('New Lead Added').item.json['Job Title'] }}\n• Company: {{ $('New Lead Added').item.json.Company }}\n• LinkedIn: {{ $('New Lead Added').item.json['LinkedIn Profile URL'] }}\n• Lead Score: {{ $('New Lead Added').item.json['Lead Score (auto)'] }}/100\n\n**Personalization Insights:**\n{{ $json.personalizationInsights }}\n\n**Proposed Message:**\n{{ $json.outreachMessage }}\n\n✅ Approve this outreach? (Update Status to \"Approved\" in the sheet)",
+        "otherOptions": {}
+      },
+      "id": "5241a91a-5a82-449a-8c1e-afb43adc3ac3",
+      "name": "Send to Slack for Approval",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        720,
+        480
+      ],
+      "webhookId": "008f453e-4a6e-4df4-b05a-cab3d4f31445",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "rUI1ibbhER5QScKO",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1HEWx-9M2blZw58Uf1lINly2cYjJADQ_Yrolf5-ovsH4",
+          "mode": "list",
+          "cachedResultName": "LINKEDIN LEADS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HEWx-9M2blZw58Uf1lINly2cYjJADQ_Yrolf5-ovsH4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1HEWx-9M2blZw58Uf1lINly2cYjJADQ_Yrolf5-ovsH4/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "row_number": 0
+          },
+          "matchingColumns": [
+            "Name"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "LinkedIn Profile URL",
+              "displayName": "LinkedIn Profile URL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Job Title",
+              "displayName": "Job Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Recent Post Text (optional)",
+              "displayName": "Recent Post Text (optional)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "About / Bio (optional)",
+              "displayName": "About / Bio (optional)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status (auto)",
+              "displayName": "Status (auto)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Lead Score (auto)",
+              "displayName": "Lead Score (auto)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Outreach Message (auto)",
+              "displayName": "Outreach Message (auto)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Personalization Insights (auto)",
+              "displayName": "Personalization Insights (auto)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ok",
+              "displayName": "ok",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "channel",
+              "displayName": "channel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "message_timestamp",
+              "displayName": "message_timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "ef8f3549-ecca-4b1b-b3ba-16cbeb9aad1a",
+      "name": "Mark as Approved",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        912,
+        512
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "91USy5vBkN6oFLsl",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        96,
+        832
+      ],
+      "id": "13fdfa7e-32c6-4781-8e8a-6c488fa0d5bb",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YCBB2cmCSfdKsJbi",
+          "name": "Google Gemini(PaLM) Api account 6"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "New Lead Added": {
+      "main": [
+        [
+          {
+            "node": "Analyze & Qualify Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Analyze & Qualify Lead",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze & Qualify Lead": {
+      "main": [
+        [
+          {
+            "node": "Check Lead Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Lead Score": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack for Approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark as Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to Slack for Approval": {
+      "main": [
+        [
+          {
+            "node": "Mark as Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analyze & Qualify Lead",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "a57ac68a-79e6-460b-8e6d-7c1ddecc46c7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "174da856c8cee7fa1aa920c1d168bc6ab80b0ea5d4ad4410202bc9c767971214"
+  },
+  "id": "ANbfCYlXzJemqBSs",
+  "tags": []
+}
